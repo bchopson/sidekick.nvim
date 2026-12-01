@@ -32,6 +32,7 @@ B.priority = 0
 
 --- Send text to the session
 ---@param text string
+---@return boolean? false if sending failed
 function B:send(text)
   error("Backend:send() not implemented")
 end
@@ -53,8 +54,9 @@ function B:attach() end
 function B:detach() end
 
 --- Start a new session
---- If the backend returns a Cmd, a new terminal session will be spawned
----@return sidekick.cli.terminal.Cmd?
+--- If the backend returns a Cmd, a new terminal session will be spawned.
+--- Return false if startup failed.
+---@return sidekick.cli.terminal.Cmd|false|nil
 function B:start()
   error("Backend:start() not implemented")
 end
@@ -80,6 +82,9 @@ function M.new(state)
   local tool = state.tool
   tool = type(tool) == "string" and Config.get_tool(tool) or tool --[[@as sidekick.cli.Tool]]
   local backend = state.backend or (Config.cli.mux.enabled and Config.cli.mux.backend or "terminal")
+  if not state.backend and backend == "rex" and (not M.backends.rex or Config.cli.mux.create == "terminal") then
+    backend = "terminal"
+  end
   local super = assert(M.backends[backend], "unknown backend: " .. backend)
   local meta = getmetatable(state)
   local self = setmetatable(state, super) --[[@as sidekick.cli.Session]]
@@ -127,6 +132,10 @@ function M.setup()
       M.register(name, require(mod))
     end
   end
+  local Rex = require("sidekick.cli.session.rex")
+  if Rex.available() then
+    M.register("rex", Rex)
+  end
   M.register("terminal", require("sidekick.cli.terminal"))
 end
 
@@ -171,14 +180,16 @@ function M.attach(session)
   if M._attached[session.id] then
     return session
   end
-  ---@type sidekick.cli.terminal.Cmd?
+  ---@type sidekick.cli.terminal.Cmd|false|nil
   local cmd
   if session.started then
     cmd = session:attach()
   else
     cmd = session:start()
   end
-  if cmd then
+  if cmd == false then
+    return session
+  elseif cmd then
     session = M.new({
       tool = session.tool:clone({ cmd = cmd.cmd, env = cmd.env }),
       cwd = session.cwd,

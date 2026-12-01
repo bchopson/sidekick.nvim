@@ -20,7 +20,7 @@ without leaving your editor.
   - 📦 **Pre-configured for Popular Tools**: Out-of-the-box support for Claude, Gemini, Grok, Codex, Copilot CLI, and more.
   - ✨ **Context-Aware Prompts**: Automatically include file content, cursor position, and diagnostics in your prompts.
   - 📝 **Prompt Library**: A library of pre-defined prompts for common tasks like explaining code, fixing issues, or writing tests.
-  - 🔄 **Session Persistence**: Keep your CLI sessions alive with `tmux` and `zellij` integration.
+  - 🔄 **Session Persistence**: Keep your CLI sessions alive with `tmux`, `zellij`, or [Rex](https://www.superlogical.com/rex/) integration.
   - 📂 **Automatic File Watching**: Automatically reloads files in Neovim when they are modified by AI tools.
 
 - **🔌 Extensible and Customizable**
@@ -315,14 +315,14 @@ local defaults = {
       nav = nil,
     },
     ---@class sidekick.cli.Mux
-    ---@field backend? "tmux"|"zellij" Multiplexer backend to persist CLI sessions
+    ---@field backend? "tmux"|"zellij"|"rex" Multiplexer backend to persist CLI sessions
     mux = {
       backend = vim.env.ZELLIJ and "zellij" or "tmux", -- default to tmux unless zellij is detected
       enabled = false,
       -- terminal: new sessions will be created for each CLI tool and shown in a Neovim terminal
       -- window: when run inside a terminal multiplexer, new sessions will be created in a new tab
       -- split: when run inside a terminal multiplexer, new sessions will be created in a new split
-      -- NOTE: zellij only supports `terminal`
+      -- NOTE: zellij only supports `terminal`. Rex uses Neovim's terminal for `terminal`.
       create = "terminal", ---@type "terminal"|"window"|"split"
       split = {
         vertical = true, -- vertical or horizontal split
@@ -935,6 +935,32 @@ opts = {
   },
 }
 ```
+
+### How do I run CLI tools in Rex?
+
+Install the `rex` CLI and open Neovim in a Rex pane. Then set:
+
+```lua
+opts = {
+  cli = {
+    mux = {
+      enabled = true,
+      backend = "rex",
+      create = "split", -- or "window" for a new Rex tab
+      split = { vertical = true, size = 0.4 },
+    },
+  },
+}
+```
+
+New tools open without moving focus. Splits open to the right (`vertical = true`)
+or below, and `size` sets the fraction of space (0–1). Sidekick can also find
+and send prompts to CLI tools already running in the current Rex session.
+Navigate to and manage external panes in Rex; Sidekick's show/hide controls
+only apply to Neovim terminals.
+
+If Rex is unavailable, Neovim is running inside tmux or Zellij, or you use
+`create = "terminal"`, new tools open in Neovim's terminal instead.
 
 ### Do I need a GitHub Copilot subscription?
 

@@ -66,7 +66,7 @@ function M.check()
     ok("Terminal multiplexer integration is disabled")
   end
 
-  for _, mux in ipairs({ "tmux", "zellij" }) do
+  for _, mux in ipairs({ "tmux", "zellij", "rex" }) do
     if vim.fn.executable(mux) == 1 then
       ok("`" .. mux .. "` is installed")
     elseif mux == Config.cli.mux.backend then
@@ -74,6 +74,14 @@ function M.check()
     else
       ok("`" .. mux .. "` is not installed, but it's not the configured backend")
     end
+  end
+
+  if
+    Config.cli.mux.enabled
+    and Config.cli.mux.backend == "rex"
+    and not require("sidekick.cli.session.rex").available()
+  then
+    warn("Rex is unavailable here; new CLI tools will use Neovim's terminal")
   end
 
   if vim.fn.has("win32") == 0 then

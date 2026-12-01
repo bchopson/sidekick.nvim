@@ -150,7 +150,9 @@ function M.with(cb, opts)
       return
     end
     local ret, attached = M.attach(state, { show = opts.show, focus = opts.focus })
-    cb(ret, attached)
+    if ret.attached then
+      cb(ret, attached)
+    end
   end)
 
   local filter_attached = Util.merge(opts.filter, { attached = true })
@@ -194,7 +196,7 @@ function M.attach(state, opts)
         terminal:focus()
       end
     end
-  elseif attached then
+  elseif attached and state.attached then
     Util.info("Attached to `" .. state.tool.name .. "`")
   end
   return state, attached
